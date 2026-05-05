@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZIP to GitHub Pusher + Deploy Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080c14; --surface:#0d1524; --surface2:#111d30;
+  --border:rgba(56,189,248,0.15); --borderH:rgba(56,189,248,0.4);
+  --accent:#38bdf8; --accent2:#818cf8; --accent3:#34d399;
+  --danger:#f87171; --warn:#fbbf24; --text:#e2e8f0; --muted:#64748b;
+  --mono:'JetBrains Mono',monospace; --sans:'Sora',sans-serif;
+  --purple:#a78bfa; --orange:#fb923c; --pink:#f472b6;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;padding:20px 14px}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 40% at 20% 10%,rgba(56,189,248,.06),transparent 60%),radial-gradient(ellipse 60% 50% at 80% 80%,rgba(129,140,248,.06),transparent 60%);pointer-events:none;z-index:0}
+.wrap{max-width:900px;margin:0 auto;position:relative;z-index:1}
+.hdr{text-align:center;margin-bottom:28px}
+.hdr h1{font-size:1.8rem;font-weight:700;color:var(--accent);margin-bottom:4px}
+.hdr h1 span{color:var(--accent2)}
+.hdr p{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:3px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:4px;margin-bottom:20px;overflow-x:auto}
+.tab{flex:1;padding:10px 6px;border-radius:10px;background:transparent;border:none;color:var(--muted);font-family:var(--sans);font-weight:600;font-size:11px;cursor:pointer;transition:all .2s;text-align:center;white-space:nowrap;min-width:90px}
+.tab.on{background:var(--surface2);color:var(--accent);border:1px solid var(--border)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px}
+.card:hover{border-color:var(--borderH)}
+.ctitle{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.ctitle .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.upload{border:2px dashed rgba(56,189,248,.25);border-radius:12px;padding:36px 20px;text-align:center;cursor:pointer;transition:all .25s;background:rgba(56,189,248,.02)}
+.upload:hover,.upload.drag{border-color:var(--accent);background:rgba(56,189,248,.07)}
+.upload .ico{font-size:44px;margin-bottom:10px;display:block}
+.upload h3{color:var(--text);font-size:14px;margin-bottom:5px}
+.upload p{color:var(--muted);font-size:12px}
+.sbar{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:9px 14px;margin-top:12px;flex-wrap:wrap}
+.sbar .s{font-size:12px;color:var(--muted)}.sbar .s strong{color:var(--accent);font-family:var(--mono)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:9px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .2s;white-space:nowrap;touch-action:manipulation}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-p{background:var(--accent);color:#0a1628}.btn-p:not(:disabled):hover{background:#7dd3fc}
+.btn-s{background:var(--accent3);color:#0a1628}.btn-s:not(:disabled):hover{filter:brightness(1.1)}
+.btn-d{background:var(--danger);color:#fff}.btn-d:not(:disabled):hover{filter:brightness(1.1)}
+.btn-g{background:transparent;border:1px solid var(--border);color:var(--muted)}.btn-g:not(:disabled):hover{border-color:var(--accent);color:var(--accent)}
+.btn-w{background:var(--warn);color:#1a1000}
+.btn-purple{background:var(--purple);color:#1a1028}.btn-purple:not(:disabled):hover{filter:brightness(1.15)}
+.btn-orange{background:var(--orange);color:#1a1000}.btn-orange:not(:disabled):hover{filter:brightness(1.1)}
+.btn-pink{background:var(--pink);color:#1a0510}.btn-pink:not(:disabled):hover{filter:brightness(1.1)}
+.sm{padding:5px 10px;font-size:11px;border-radius:6px}
+.tree-wrap{background:rgba(0,0,0,.35);border:1px solid var(--border);border-radius:12px;max-height:420px;overflow-y:auto;padding:8px;font-family:var(--mono);font-size:12px;margin-top:10px}
+.frow{display:flex;align-items:center;gap:7px;padding:7px 6px;border-radius:8px;min-height:42px}
+.frow:hover{background:rgba(56,189,248,.06)}
+.frow.del{opacity:.45}
+.fname{flex:1;color:var(--text);font-size:12px}
+.fname.folder{color:var(--accent)}
+.fname.striked{text-decoration:line-through;color:var(--danger)}
+.ftog{cursor:pointer;color:var(--muted);font-size:10px;width:16px;text-align:center;flex-shrink:0;padding:4px}
+.delbtn{display:inline-flex;align-items:center;gap:3px;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:var(--sans);touch-action:manipulation;flex-shrink:0}
+.delbtn.file-del{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);color:var(--danger)}
+.delbtn.file-del:active{background:rgba(248,113,113,.3)}
+.delbtn.file-rst{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.25);color:var(--accent3)}
+.delbtn.folder-del{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.25);color:var(--warn)}
+.delbtn.folder-del:active{background:rgba(251,191,36,.25)}
+.delbtn.folder-rst{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.25);color:var(--accent3)}
+.fchildren{padding-left:14px}
+.banner{background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.2);border-radius:10px;padding:10px 14px;margin-top:10px;display:none;align-items:center;gap:10px;flex-wrap:wrap}
+.banner.show{display:flex}
+.banner .bc{color:var(--danger);font-weight:700;font-size:13px;font-family:var(--mono)}
+.inp{width:100%;background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:9px;padding:11px 13px;color:var(--text);font-family:var(--sans);font-size:13px;outline:none;transition:border-color .2s}
+.inp:focus{border-color:var(--accent)}
+.inp::placeholder{color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.rlist{max-height:240px;overflow-y:auto;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;margin-top:10px}
+.ritem{display:flex;align-items:center;gap:10px;padding:10px 13px;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer}
+.ritem:last-child{border-bottom:none}
+.ritem:hover{background:rgba(56,189,248,.06)}
+.ritem input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;flex-shrink:0}
+.rname{flex:1;font-size:13px}
+.rbadge{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600}
+.priv{background:rgba(251,191,36,.12);color:var(--warn);border:1px solid rgba(251,191,36,.2)}
+.pub{background:rgba(52,211,153,.08);color:var(--accent3);border:1px solid rgba(52,211,153,.15)}
+.prog{margin-top:12px;display:none}
+.plabel{font-size:12px;color:var(--muted);margin-bottom:5px}
+.pbg{background:rgba(0,0,0,.4);border-radius:20px;height:6px;overflow:hidden}
+.pfill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:20px;transition:width .3s;width:0%}
+.rtree{background:rgba(0,0,0,.35);border:1px solid var(--border);border-radius:12px;max-height:320px;overflow-y:auto;padding:8px;font-family:var(--mono);font-size:12px;margin-top:10px}
+.rrow{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:6px;min-height:36px}
+.rrow:hover{background:rgba(248,113,113,.06)}
+.rrow input[type=checkbox]{accent-color:var(--danger);width:14px;height:14px;flex-shrink:0}
+.deploy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.deploy-card{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center;cursor:pointer;transition:all .2s}
+.deploy-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.deploy-card.on{border-color:var(--accent);background:rgba(56,189,248,.08)}
+.deploy-card .d-ico{font-size:32px;margin-bottom:8px}
+.deploy-card .d-name{font-size:14px;font-weight:700;margin-bottom:4px}
+.deploy-card .d-desc{font-size:11px;color:var(--muted)}
+.url-result{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.25);border-radius:12px;padding:14px;margin-top:12px;text-align:center}
+.url-result a{color:var(--accent3);font-weight:700;font-size:14px;text-decoration:none;word-break:break-all}
+.url-result a:hover{text-decoration:underline}
+.apk-result{background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.25);border-radius:12px;padding:14px;margin-top:12px;text-align:center}
+.apk-result a{color:var(--purple);font-weight:700;font-size:14px;text-decoration:none}
+#toasts{position:fixed;bottom:20px;right:16px;display:flex;flex-direction:column;gap:7px;z-index:999}
+.toast{padding:10px 16px;border-radius:10px;font-size:13px;font-weight:500;max-width:280px;border:1px solid transparent;animation:tin .3s ease}
+.toast.ok{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.3);color:var(--accent3)}
+.toast.err{background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.3);color:var(--danger)}
+.toast.inf{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.25);color:var(--accent)}
+@keyframes tin{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.25);border-top-color:currentColor;border-radius:50%;animation:sp .6s linear infinite;flex-shrink:0}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tc{display:none}.tc.on{display:block;animation:fu .3s ease}
+@keyframes fu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.empty{text-align:center;padding:28px;color:var(--muted);font-size:13px}
+.flex{display:flex}.gap2{gap:8px}.gap3{gap:12px}.wrap2{flex-wrap:wrap}.mla{margin-left:auto}
+.mt2{margin-top:8px}.mt3{margin-top:12px}.wfull{width:100%}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:rgba(56,189,248,.2);border-radius:20px}
+.step{display:flex;align-items:center;gap:8px;margin-bottom:16px;padding:10px 14px;background:rgba(0,0,0,.2);border-radius:10px;border:1px solid var(--border)}
+.step-num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#0a1628;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-num.done{background:var(--accent3)}
+.step-text{font-size:13px;color:var(--text)}
+.step-text.done{color:var(--accent3);text-decoration:line-through}
+.status-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.status-wait{background:rgba(100,116,139,.15);color:var(--muted);border:1px solid rgba(100,116,139,.2)}
+.status-done{background:rgba(52,211,153,.12);color:var(--accent3);border:1px solid rgba(52,211,153,.2)}
+.status-run{background:rgba(56,189,248,.12);color:var(--accent);border:1px solid rgba(56,189,248,.2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <h1>📦 ZIP <span>→</span> GitHub Pusher + Deploy Hub</h1>
+    <p>Extract · Manage · Clean Repo · Push · Backend Deploy · Frontend Build</p>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-tab="extract">📂 1. Extract</button>
+    <button class="tab" data-tab="manage">🗂️ 2. Manage</button>
+    <button class="tab" data-tab="push">🚀 3. Push</button>
+    <button class="tab" data-tab="cleanup">🧹 4. Cleanup</button>
+    <button class="tab" data-tab="backend">⚙️ 5. Backend</button>
+    <button class="tab" data-tab="frontend">📱 6. Frontend</button>
+  </div>
+
+  <!-- TAB 1: EXTRACT -->
+  <div id="tc-extract" class="tc on">
+    <div class="card">
+      <div class="ctitle"><span class="dot"></span>ZIP File Upload</div>
+      <div class="upload" id="upArea">
+        <span class="ico">🗂️</span>
+        <h3>Drop ZIP file ya click karke select karo</h3>
+        <p>Folder structure ke saath extract hoga</p>
+        <input type="file" id="fileInp" accept=".zip" style="display:none">
+      </div>
+      <div id="sbar" class="sbar" style="display:none">
+        <span class="s">📦 <strong id="zipName">-</strong></span>
+        <span class="s">📄 Files: <strong id="fileCount">0</strong></span>
+        <div class="mla"><button id="extBtn" class="btn btn-p">📂 Extract</button></div>
+      </div>
+    </div>
+    <div id="extOk" class="card" style="display:none">
+      <div class="ctitle"><span class="dot" style="background:var(--accent3)"></span>Extracted! Aage badhao</div>
+      <div class="flex gap2 wrap2">
+        <button class="btn btn-s" onclick="goTab('manage')">🗂️ Files Manage karo →</button>
+        <button class="btn btn-g" onclick="goTab('push')">🚀 Seedha Push karo</button>
+        <button class="btn btn-purple" onclick="goTab('backend')">⚙️ Backend Deploy →</button>
+        <button class="btn btn-pink" onclick="goTab('frontend')">📱 Frontend Build →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: MANAGE -->
+  <div id="tc-manage" class="tc">
+    <div class="card">
+      <div class="ctitle"><span class="dot" style="background:var(--warn)"></span>Files Manager</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">
+        <strong style="color:var(--danger)">🗑️ Delete</strong> = file push nahi hogi &nbsp;|&nbsp;
+        <strong style="color:var(--warn)">📁 Remove Folder</strong> = folder ka naam path se hata do, files upar shift ho jayengi ⬆️
+      </p>
+      <div class="flex gap2 wrap2" style="margin-bottom:10px">
+        <button class="btn btn-g sm" onclick="expandAll()">📂 Expand All</button>
+        <button class="btn btn-g sm" onclick="collapseAll()">📁 Collapse All</button>
+        <button class="btn btn-g sm" id="rstAllBtn" onclick="restoreAll()" style="display:none">↩️ Restore All</button>
+        <span class="mla" style="font-size:12px;color:var(--muted)" id="fmInfo">0 files</span>
+      </div>
+      <div id="treeWrap" class="tree-wrap"><div class="empty">Pehle ZIP extract karo (Tab 1)</div></div>
+      <div class="banner" id="banner">
+        <span>🗑️</span>
+        <span class="bc" id="bannerTxt"></span>
+        <button class="btn btn-g sm mla" onclick="restoreAll()">↩️ Restore All</button>
+      </div>
+    </div>
+    <div class="flex gap2 wrap2">
+      <button class="btn btn-p" onclick="goTab('push')">🚀 Push Tab →</button>
+      <button class="btn btn-g" onclick="goTab('cleanup')">🧹 Repo Cleanup</button>
+      <button class="btn btn-purple" onclick="goTab('backend')">⚙️ Backend Deploy →</button>
+      <button class="btn btn-pink" onclick="goTab('frontend')">📱 Frontend Build →</button>
+    </div>
+  </div>
+
+  <!-- TAB 3: PUSH -->
+  <div id="tc-push" class="tc">
+    <div class="card">
+      <div class="ctitle"><span class="dot"></span>GitHub Token</div>
+      <div class="row">
+        <input type="password" id="ghToken" class="inp" placeholder="GitHub Personal Access Token (repo scope)">
+        <button class="btn btn-p" onclick="loadRepos()" style="flex-shrink:0">📡 Load Repos</button>
+      </div>
+      <p style="font-size:11px;color:var(--muted)">Token nahi hai? <a href="https://github.com/settings/tokens" target="_blank" style="color:var(--accent)">GitHub → Settings → Tokens</a></p>
+    </div>
+    <div class="card" id="repoCard" style="display:none">
+      <div class="ctitle"><span class="dot"></span>Repositories</div>
+      <div class="row">
+        <input type="text" id="repoSearch" class="inp" placeholder="🔍 Search repo...">
+        <button class="btn btn-g sm" onclick="selAll()">All</button>
+        <button class="btn btn-g sm" onclick="selNone()">None</button>
+      </div>
+      <div id="repoList" class="rlist"></div>
+      <p class="mt2" style="font-size:12px;color:var(--accent)" id="selCount">0 selected</p>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="dot"></span>Commit Settings</div>
+      <input type="text" id="commitMsg" class="inp" value="Add files from ZIP" style="margin-bottom:10px">
+      <input type="text" id="branchName" class="inp" value="main">
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="dot" style="background:var(--accent3)"></span>Push Summary</div>
+      <div id="pushSum" style="font-size:13px;color:var(--muted)">Files extract karo aur repos select karo.</div>
+      <div class="prog" id="pushProg">
+        <div class="plabel" id="pushLbl">Pushing...</div>
+        <div class="pbg"><div class="pfill" id="pushFill"></div></div>
+      </div>
+      <button id="pushBtn" class="btn btn-s wfull mt3" style="padding:13px;font-size:14px" disabled onclick="doPush()">📤 Push to Selected Repos</button>
+    </div>
+  </div>
+
+  <!-- TAB 4: CLEANUP -->
+  <div id="tc-cleanup" class="tc">
+    <div class="card">
+      <div class="ctitle"><span class="dot" style="background:var(--danger)"></span>Repo Cleanup — Remote Files Delete</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Pehle Push tab mein token load karo — phir yahan Sync karo aur repo select karo.</p>
+      <div class="row">
+        <input type="password" id="clToken" class="inp" placeholder="GitHub Token (ya Push tab se Sync karo)">
+        <button class="btn btn-g sm" onclick="syncToken()" style="flex-shrink:0">⬆️ Sync</button>
+        <button class="btn btn-w sm" onclick="loadCleanupRepos()" style="flex-shrink:0">📡 Load Repos</button>
+      </div>
+    </div>
+    <div class="card" id="clRepoCard" style="display:none">
+      <div class="ctitle"><span class="dot" style="background:var(--danger)"></span>Repo Select karo</div>
+      <div class="row">
+        <input type="text" id="clRepoSearch" class="inp" placeholder="🔍 Search repo...">
+      </div>
+      <div id="clRepoList" class="rlist"></div>
+      <p class="mt2" style="font-size:12px;color:var(--danger)" id="clSelName">Koi repo select nahi</p>
+    </div>
+    <div class="card" id="clBranchCard" style="display:none">
+      <div class="ctitle"><span class="dot" style="background:var(--warn)"></span>Branch aur Load</div>
+      <div class="row">
+        <input type="text" id="clBranch" class="inp" placeholder="Branch name" value="main">
+        <button class="btn btn-w" onclick="loadRemote()" style="flex-shrink:0">📡 Load Files</button>
+      </div>
+    </div>
+    <div class="card" id="remoteCard" style="display:none">
+      <div class="ctitle"><span class="dot" style="background:var(--danger)"></span>Repo Contents — Delete karo</div>
+      <div class="flex gap2 wrap2" style="margin-bottom:8px">
+        <button class="btn btn-g sm" onclick="checkAll(true)">☑️ All</button>
+        <button class="btn btn-g sm" onclick="checkAll(false)">⬜ None</button>
+        <span class="mla" style="font-size:12px;color:var(--muted)" id="remInfo">0 selected</span>
+      </div>
+      <div id="remoteTree" class="rtree"></div>
+      <div class="row mt3">
+        <input type="text" id="delMsg" class="inp" value="Delete files via ZIP Pusher">
+        <button id="delBtn" class="btn btn-d" onclick="doDelete()" disabled style="flex-shrink:0">🗑️ Delete Selected</button>
+      </div>
+      <div class="prog" id="delProg">
+        <div class="plabel" id="delLbl">Deleting...</div>
+        <div class="pbg"><div class="pfill" id="delFill" style="background:linear-gradient(90deg,var(--danger),#f43f5e)"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: BACKEND DEPLOY -->
+  <div id="tc-backend" class="tc">
+    <div class="card">
+      <div class="ctitle"><span class="dot" style="background:var(--purple)"></span>Backend Deploy — ZIP → GitHub → Cloud</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Backend ZIP upload karo → GitHub push → Render/Railway par deploy → URL milega yahin!</p>
+
+      <div class="step" id="beStep1">
+        <div class="step-num" id="beS1n">1</div>
+        <div class="step-text" id="beS1t">ZIP upload & Extract karo</div>
+        <span class="status-badge status-wait" id="beS1b">Waiting</span>
+      </div>
+      <div class="upload" id="beUpArea" style="margin-bottom:12px">
+        <span class="ico">⚙️</span>
+        <h3>Backend ZIP drop karo ya click karo</h3>
+        <p>Node.js/Python/Go etc. backend project ZIP</p>
+        <input type="file" id="beFileInp" accept=".zip" style="display:none">
+      </div>
+      <div id="beSbar" class="sbar" style="display:none">
+        <span class="s">📦 <strong id="beZipName">-</strong></span>
+        <span class="s">📄 <strong id="beFileCount">0</strong> files</span>
+        <div class="mla"><button id="beExtBtn" class="btn btn-p">📂 Extract</button></div>
+      </div>
+    </div>
+
+    <div class="card" id="beManageCard" style="display:none">
+      <div class="ctitle"><span class="dot" style="background:var(--warn)"></span>Files Manage (Optional)</div>
+      <div class="flex gap2 wrap2" style="margin-bottom:10px">
+        <button class="btn btn-g sm" onclick="beExpandAll()">📂 Expand</button>
+        <button class="btn btn-g sm" onclick="beCollapseAll()">📁 Collapse</button>
+        <span class="mla" style="font-size:12px;color:var(--muted)" id="beFmInfo">0 files</span>
+      </div>
+      <div id="beTreeWrap" class="tree-wrap" style="max-height:280px"></div>
+      <div class="flex gap2 wrap2 mt2">
+        <button class="btn btn-s" onclick="beGoPush()">✅ Done, Push karo →</button>
+      </div>
+    </div>
+
+    <div class="card" id="bePushCard" style="display:none">
+      <div class="ctitle"><span class="dot"></span>GitHub Push</div>
+      <div class="step" id="beStep2">
+        <div class="step-num" id="beS2n">2</div>
+        <div class="step-text" id="beS2t">GitHub repo mein push karo</div>
+        <span class="status-badge status-wait" id="beS2b">Waiting</span>
+      </div>
+      <div class="row">
+        <input type="password" id="beToken" class="inp" placeholder="GitHub Token (repo scope)" oninput="beUpdatePushBtn()">
+        <button class="btn btn-g sm" onclick="syncBeToken()" style="flex-shrink:0">⬆️ Sync</button>
+        <button class="btn btn-p" onclick="beLoadRepos()" style="flex-shrink:0">📡 Load Repos</button>
+      </div>
+      <div id="beRepoCard" style="display:none;margin-top:12px">
+        <div class="row">
+          <input type="text" id="beRepoSearch" class="inp" placeholder="🔍 Search repo..." oninput="beRenderRepos()">
+        </div>
+        <div id="beRepoList" class="rlist" style="max-height:180px"></div>
+        <p class="mt2" style="font-size:12px;color:var(--accent)" id="beSelCount">Koi repo select nahi</p>
+      </div>
+      <div class="row mt2">
+        <input type="text" id="beCommit" class="inp" value="Backend deploy from ZIP" placeholder="Commit message">
+        <input type="text" id="beBranch" class="inp" value="main" placeholder="Branch" style="flex:0 0 120px">
+      </div>
+      <button id="bePushBtn" class="btn btn-s wfull mt2" disabled onclick="beDoPush()">🚀 Push to GitHub</button>
+      <div class="prog" id="bePushProg" style="margin-top:10px">
+        <div class="plabel" id="bePushLbl">Pushing...</div>
+        <div class="pbg"><div class="pfill" id="bePushFill"></div></div>
+      </div>
+    </div>
+
+    <div class="card" id="beDeployCard" style="display:none">
+      <div class="ctitle"><span class="dot" style="background:var(--purple)"></span>Deploy Platform Select karo</div>
+      <div class="step" id="beStep3">
+        <div class="step-num" id="beS3n">3</div>
+        <div class="step-text" id="beS3t">Cloud platform par deploy karo</div>
+        <span class="status-badge status-wait" id="beS3b">Waiting</span>
+      </div>
+      <div class="deploy-grid">
+        <div class="deploy-card" id="plat-render" onclick="selectPlatform('render')">
+          <div class="d-ico">🚀</div>
+          <div class="d-name">Render</div>
+          <div class="d-desc">Free tier, auto-deploy from GitHub</div>
+        </div>
+        <div class="deploy-card" id="plat-railway" onclick="selectPlatform('railway')">
+          <div class="d-ico">🚂</div>
+          <div class="d-name">Railway</div>
+          <div class="d-desc">$5 free credit, easy deploy</div>
+        </div>
+        <div class="deploy-card" id="plat-cyclic" onclick="selectPlatform('cyclic')">
+          <div class="d-ico">🔄</div>
+          <div class="d-name">Cyclic</div>
+          <div class="d-desc">Free forever, Node.js only</div>
+        </div>
+        <div class="deploy-card" id="plat-koyeb" onclick="selectPlatform('koyeb')">
+          <div class="d-ico">⚡</div>
+          <div class="d-name">Koyeb</div>
+          <div class="d-desc">Serverless, free tier</div>
+        </div>
+      </div>
+
+      <div id="platConfig" style="display:none;margin-top:16px">
+        <div class="ctitle" style="margin-top:0"><span class="dot" style="background:var(--orange)"></span>Platform Config</div>
+        <div id="renderConfig" style="display:none">
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Render pe deploy ke liye: <a href="https://dashboard.render.com" target="_blank" style="color:var(--accent)">Render Dashboard</a> → New Web Service → Connect GitHub repo → Auto deploy ho jayega!</p>
+          <div class="row">
+            <input type="text" id="renderUrl" class="inp" placeholder="Render Dashboard se service URL paste karo (e.g. https://myapp.onrender.com)" style="flex:1">
+            <button class="btn btn-purple" onclick="saveDeployUrl()" style="flex-shrink:0">💾 Save URL</button>
+          </div>
+        </div>
+        <div id="railwayConfig" style="display:none">
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Railway pe deploy: <a href="https://railway.app" target="_blank" style="color:var(--accent)">Railway.app</a> → New Project → Deploy from GitHub repo → Auto deploy!</p>
+          <div class="row">
+            <input type="text" id="railwayUrl" class="inp" placeholder="Railway URL paste karo (e.g. https://myapp.up.railway.app)" style="flex:1">
+            <button class="btn btn-purple" onclick="saveDeployUrl()" style="flex-shrink:0">💾 Save URL</button>
+          </div>
+        </div>
+        <div id="cyclicConfig" style="display:none">
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Cyclic pe deploy: <a href="https://cyclic.sh" target="_blank" style="color:var(--accent)">Cyclic.sh</a> → Link GitHub repo → One-click deploy!</p>
+          <div class="row">
+            <input type="text" id="cyclicUrl" class="inp" placeholder="Cyclic URL paste karo (e.g. https://myapp.cyclic.app)" style="flex:1">
+            <button class="btn btn-purple" onclick="saveDeployUrl()" style="flex-shrink:0">💾 Save URL</button>
+          </div>
+        </div>
+        <div id="koyebConfig" style="display:none">
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Koyeb pe deploy: <a href="https://app.koyeb.com" target="_blank" style="color:var(--accent)">Koyeb App</a> → Create Service → GitHub source → Deploy!</p>
+          <div class="row">
+            <input type="text" id="koyebUrl" class="inp" placeholder="Koyeb URL paste karo (e.g. https://myapp.koyeb.app)" style="flex:1">
+            <button class="btn btn-purple" onclick="saveDeployUrl()" style="flex-shrink:0">💾 Save URL</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="deployResult" style="display:none">
+        <div class="url-result">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">🎉 Backend Deployed Successfully!</div>
+          <a id="deployLink" href="#" target="_blank">https://...</a>
+          <div style="margin-top:8px">
+            <button class="btn btn-g sm" onclick="copyDeployUrl()">📋 Copy</button>
+            <button class="btn btn-g sm" onclick="openDeployUrl()">🔗 Open</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 6: FRONTEND BUILD -->
+  <div id="tc-frontend" class="tc">
+    <div class="card">
+      <div class="ctitle"><span class="dot" style="background:var(--pink)"></span>Frontend Build — ZIP → GitHub → APK</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Frontend ZIP upload karo (React/Vue/Flutter etc.) → GitHub push → CodeMagic se APK build → Download link yahin!</p>
+
+      <div class="step" id="feStep1">
+        <div class="step-num" id="feS1n">1</div>
+        <div class="step-text" id="feS1t">Frontend ZIP upload & Extract</div>
+        <span class="status-badge status-wait" id="feS1b">Waiting</span>
+      </div>
+      <div class="upload" id="feUpArea" style="margin-bottom:12px">
+        <span class="ico">📱</span>
+        <h3>Frontend ZIP drop karo ya click karo</h3>
+        <p>React, Vue, Flutter, Ionic etc. project ZIP</p>
+        <input type="file" id="feFileInp" accept=".zip" style="display:none">
+      </div>
+      <div id="feSbar" class="sbar" style="display:none">
+        <span class="s">📦 <strong id="feZipName">-</strong></span>
+        <span class="s">📄 <strong id="feFileCount">0</strong> files</span>
+        <div class="mla"><button id="feExtBtn" class="btn btn-p">📂 Extract</button></div>
+      </div>
+    </div>
+
+    <div class="card" id="feManageCard" style="display:none">
+      <div class="ctitle"><span class="dot" style="background:var(--warn)"></span>Files Manage (Optional)</div>
+      <div class="flex gap2 wrap2" style="margin-bottom:10px">
+        <button class="btn btn-g sm" onclick="feExpandAll()">📂 Expand</button>
+        <button class="btn btn-g sm" onclick="feCollapseAll()">📁 Collapse</button>
+        <span class="mla" style="font-size:12px;color:var(--muted)" id="feFmInfo">0 files</span>
+      </div>
+      <div id="feTreeWrap" class="tree-wrap" style="max-height:280px"></div>
+      <div class="flex gap2 wrap2 mt2">
+        <button class="btn btn-s" onclick="feGoPush()">✅ Done, Push karo →</button>
+      </div>
+    </div>
+
+    <div class="card" id="fePushCard" style="display:none">
+      <div class="ctitle"><span class="dot"></span>GitHub Push</div>
+      <div class="step" id="feStep2">
+        <div class="step-num" id="feS2n">2</div>
+        <div class="step-text" id="feS2t">GitHub repo mein push karo</div>
+        <span class="status-badge status-wait" id="feS2b">Waiting</span>
+      </div>
+      <div class="row">
+        <input type="password" id="feToken" class="inp" placeholder="GitHub Token (repo scope)" oninput="feUpdatePushBtn()">
+        <button class="btn btn-g sm" onclick="syncFeToken()" style="flex-shrink:0">⬆️ Sync</button>
+        <button class="btn btn-p" onclick="feLoadRepos()" style="flex-shrink:0">📡 Load Repos</button>
+      </div>
+      <div id="feRepoCard" style="display:none;margin-top:12px">
+        <div class="row">
+          <input type="text" id="feRepoSearch" class="inp" placeholder="🔍 Search repo..." oninput="feRenderRepos()">
+        </div>
+        <div id="feRepoList" class="rlist" style="max-height:180px"></div>
+        <p class="mt2" style="font-size:12px;color:var(--accent)" id="feSelCount">Koi repo select nahi</p>
+      </div>
+      <div class="row mt2">
+        <input type="text" id="feCommit" class="inp" value="Frontend build from ZIP" placeholder="Commit message">
+        <input type="text" id="feBranch" class="inp" value="main" placeholder="Branch" style="flex:0 0 120px">
+      </div>
+      <button id="fePushBtn" class="btn btn-s wfull mt2" disabled onclick="feDoPush()">🚀 Push to GitHub</button>
+      <div class="prog" id="fePushProg" style="margin-top:10px">
+        <div class="plabel" id="fePushLbl">Pushing...</div>
+        <div class="pbg"><div class="pfill" id="fePushFill"></div></div>
+      </div>
+    </div>
+
+    <div class="card" id="feBuildCard" style="display:none">
+      <div class="ctitle"><span class="dot" style="background:var(--pink)"></span>Build Platform Select karo</div>
+      <div class="step" id="feStep3">
+        <div class="step-num" id="feS3n">3</div>
+        <div class="step-text" id="feS3t">CI/CD platform se APK build karo</div>
+        <span class="status-badge status-wait" id="feS3b">Waiting</span>
+      </div>
+      <div class="deploy-grid">
+        <div class="deploy-card" id="bplat-codemagic" onclick="selectBuildPlatform('codemagic')">
+          <div class="d-ico">🪄</div>
+          <div class="d-name">CodeMagic</div>
+          <div class="d-desc">Flutter/React Native CI/CD, free 500 min/month</div>
+        </div>
+        <div class="deploy-card" id="bplat-appcircle" onclick="selectBuildPlatform('appcircle')">
+          <div class="d-ico">🔧</div>
+          <div class="d-name">Appcircle</div>
+          <div class="d-desc">Mobile CI/CD, free tier available</div>
+        </div>
+        <div class="deploy-card" id="bplat-github-actions" onclick="selectBuildPlatform('github-actions')">
+          <div class="d-ico">⚙️</div>
+          <div class="d-name">GitHub Actions</div>
+          <div class="d-desc">Self-hosted CI, free 2000 min/month</div>
+        </div>
+        <div class="deploy-card" id="bplat-expo" onclick="selectBuildPlatform('expo')">
+          <div class="d-ico">📲</div>
+          <div class="d-name">Expo EAS</div>
+          <div class="d-desc">React Native builds, free tier</div>
+        </div>
+      </div>
+
+      <div id="buildConfig" style="display:none;margin-top:16px">
+        <div class="ctitle" style="margin-top:0"><span class="dot" style="background:var(--orange)"></span>Build Config</div>
+
+        <div id="codemagicConfig" style="display:none">
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px">CodeMagic pe build ke liye: <a href="https://codemagic.io" target="_blank" style="color:var(--accent)">CodeMagic.io</a> → Add App → Connect GitHub repo → Build config set karo → Build start!</p>
+          <div class="row">
+            <input type="text" id="cmBuildUrl" class="inp" placeholder="CodeMagic build page URL ya APK download link paste karo" style="flex:1">
+            <button class="btn btn-pink" onclick="saveApkUrl()" style="flex-shrink:0">💾 Save APK Link</button>
+          </div>
+          <div style="margin-top:10px">
+            <p style="font-size:11px;color:var(--muted);margin-bottom:6px">Quick Setup — codemagic.yaml paste karo (optional):</p>
+            <textarea id="cmYaml" class="inp" rows="6" placeholder="workflows:
+  android-workflow:
+    name: Android Build
+    ..." style="font-family:var(--mono);font-size:11px;resize:vertical"></textarea>
+          </div>
+        </div>
+
+        <div id="appcircleConfig" style="display:none">
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Appcircle pe build: <a href="https://appcircle.io" target="_blank" style="color:var(--accent)">Appcircle.io</a> → Create Build Profile → Connect GitHub → Build!</p>
+          <div class="row">
+            <input type="text" id="acBuildUrl" class="inp" placeholder="Appcircle build/download URL paste karo" style="flex:1">
+            <button class="btn btn-pink" onclick="saveApkUrl()" style="flex-shrink:0">💾 Save APK Link</button>
+          </div>
+        </div>
+
+        <div id="github-actionsConfig" style="display:none">
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px">GitHub Actions se APK build: `.github/workflows/build.yml` file repo mein daalo. Neeche template hai:</p>
+          <textarea id="gaYaml" class="inp" rows="10" style="font-family:var(--mono);font-size:11px;resize:vertical" readonly>
+name: Build APK
+on:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.x'
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          </textarea>
+          <div class="row mt2">
+            <input type="text" id="gaApkUrl" class="inp" placeholder="GitHub Actions artifact/download URL paste karo" style="flex:1">
+            <button class="btn btn-pink" onclick="saveApkUrl()" style="flex-shrink:0">💾 Save APK Link</button>
+          </div>
+        </div>
+
+        <div id="expoConfig" style="display:none">
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Expo EAS build: <a href="https://expo.dev" target="_blank" style="color:var(--accent)">Expo.dev</a> → EAS Build → Connect repo → Build!</p>
+          <div class="row">
+            <input type="text" id="expoBuildUrl" class="inp" placeholder="Expo build/download URL paste karo" style="flex:1">
+            <button class="btn btn-pink" onclick="saveApkUrl()" style="flex-shrink:0">💾 Save APK Link</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="apkResult" style="display:none">
+        <div class="apk-result">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">🎉 APK Ready!</div>
+          <a id="apkLink" href="#" target="_blank" download>Download APK</a>
+          <div style="margin-top:8px">
+            <button class="btn btn-g sm" onclick="copyApkUrl()">📋 Copy Link</button>
+            <button class="btn btn-g sm" onclick="openApkUrl()">🔗 Open</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════
+//  GLOBAL STATE
+// ═══════════════════════════════════════════════════════
+var files = [], delFiles = {}, delFolders = {}, repos = [], selRepos = {}, extracted = false;
+var remoteItems = [], remSel = {};
+
+// Backend state
+var beFiles = [], beDelFiles = {}, beDelFolders = {}, beExtracted = false;
+var beRepos = [], beSelRepo = '', beReposLoaded = false;
+
+// Frontend state
+var feFiles = [], feDelFiles = {}, feDelFolders = {}, feExtracted = false;
+var feRepos = [], feSelRepo = '', feReposLoaded = false;
+
+// Deploy state
+var selectedPlatform = '';
+var deployUrl = localStorage.getItem('deployUrl') || '';
+var selectedBuildPlatform = '';
+var apkUrl = localStorage.getItem('apkUrl') || '';
+
+// ═══════════════════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════════════════
+document.querySelectorAll('.tab').forEach(function(btn) {
+  btn.addEventListener('click', function() { goTab(this.dataset.tab); });
+});
+function goTab(name) {
+  document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('on'); });
+  document.querySelectorAll('.tc').forEach(function(c) { c.classList.remove('on'); });
+  document.querySelector('[data-tab="' + name + '"]').classList.add('on');
+  document.getElementById('tc-' + name).classList.add('on');
+  if (name === 'manage') renderTree();
+  if (name === 'push') updatePushSum();
+  if (name === 'backend') renderBeTree();
+  if (name === 'frontend') renderFeTree();
+}
+window.goTab = goTab;
+
+// ═══════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════
+function toast(msg, type, dur) {
+  var t = document.createElement('div');
+  t.className = 'toast ' + (type || 'inf');
+  t.textContent = msg;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(function() { t.remove(); }, dur || 3500);
+}
+
+// ═══════════════════════════════════════════════════════
+//  TAB 1: EXTRACT ZIP (ORIGINAL)
+// ═══════════════════════════════════════════════════════
+var upArea = document.getElementById('upArea');
+var fileInp = document.getElementById('fileInp');
+upArea.addEventListener('click', function() { fileInp.click(); });
+upArea.addEventListener('dragover', function(e) { e.preventDefault(); upArea.classList.add('drag'); });
+upArea.addEventListener('dragleave', function() { upArea.classList.remove('drag'); });
+upArea.addEventListener('drop', function(e) {
+  e.preventDefault(); upArea.classList.remove('drag');
+  var f = e.dataTransfer.files[0];
+  if (f && f.name.endsWith('.zip')) setZip(f); else toast('❌ .zip file chahiye', 'err');
+});
+fileInp.addEventListener('change', function(e) {
+  var f = e.target.files[0];
+  if (f) setZip(f);
+  fileInp.value = '';
+});
+function setZip(f) {
+  window._zip = f;
+  document.getElementById('zipName').textContent = f.name;
+  document.getElementById('fileCount').textContent = '...';
+  document.getElementById('sbar').style.display = 'flex';
+  document.getElementById('extOk').style.display = 'none';
+  files = []; delFiles = {}; delFolders = {}; extracted = false;
+}
+document.getElementById('extBtn').addEventListener('click', function() {
+  if (!window._zip) { toast('❌ ZIP select karo', 'err'); return; }
+  var btn = this;
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Extracting...';
+  var zip = new JSZip();
+  zip.loadAsync(window._zip).then(function(z) {
+    var list = []; var ps = [];
+    Object.keys(z.files).forEach(function(rp) {
+      var entry = z.files[rp];
+      if (!entry.dir) {
+        ps.push(entry.async('blob').then(function(b) { list.push({path: rp, blob: b}); }));
+      }
+    });
+    return Promise.all(ps).then(function() { return list; });
+  }).then(function(list) {
+    files = list; extracted = true; delFiles = {}; delFolders = {};
+    document.getElementById('fileCount').textContent = list.length;
+    document.getElementById('extOk').style.display = 'block';
+    toast('✅ ' + list.length + ' files extracted!', 'ok');
+    updatePushBtn();
+  }).catch(function(e) { toast('❌ ' + e.message, 'err'); })
+  .finally(function() { btn.disabled = false; btn.innerHTML = '📂 Extract'; });
+});
+
+// ═══════════════════════════════════════════════════════
+//  FILE TREE HELPERS (SHARED)
+// ═══════════════════════════════════════════════════════
+function buildTree(fileList) {
+  var root = {};
+  fileList.forEach(function(f) {
+    var parts = f.path.replace(/\\/g, '/').split('/');
+    var cur = root;
+    parts.forEach(function(p, i) {
+      if (!cur[p]) cur[p] = {__isFile: false, __path: null, __kids: {}};
+      if (i === parts.length - 1) { cur[p].__isFile = true; cur[p].__path = f.path; }
+      cur = cur[p].__kids;
+    });
+  });
+  return root;
+}
+
+var _uid = 0;
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function renderNodeHTML(nodeObj, prefixSoFar, delFilesMap, delFoldersMap) {
+  var html = '';
+  Object.keys(nodeObj).forEach(function(name) {
+    var node = nodeObj[name];
+    var fullPrefix = prefixSoFar + name + '/';
+    if (node.__isFile) {
+      var fp = node.__path;
+      var isDel = !!delFilesMap[fp];
+      var indent = (prefixSoFar.split('/').length - 1) * 14;
+      html += '<div class="frow' + (isDel ? ' del' : '') + '" style="padding-left:' + indent + 'px">';
+      html += '<span style="width:14px;flex-shrink:0"></span>';
+      html += '<span style="font-size:11px;flex-shrink:0">📄</span>';
+      html += '<span class="fname' + (isDel ? ' striked' : '') + '">' + esc(name) + '</span>';
+      if (isDel) {
+        html += '<button class="delbtn file-rst" data-act="rst-file" data-path="' + esc(fp) + '">↩️ Restore</button>';
+      } else {
+        html += '<button class="delbtn file-del" data-act="del-file" data-path="' + esc(fp) + '">🗑️ Delete</button>';
+      }
+      html += '</div>';
+      if (Object.keys(node.__kids).length) html += renderNodeHTML(node.__kids, fullPrefix, delFilesMap, delFoldersMap);
+    } else {
+      var indent = (prefixSoFar.split('/').length - 1) * 14;
+      var isFolDel = !!delFoldersMap[fullPrefix];
+      var uid = 'fd' + (_uid++);
+      html += '<div>';
+      html += '<div class="frow' + (isFolDel ? ' del' : '') + '" style="padding-left:' + indent + 'px">';
+      html += '<span class="ftog" data-uid="' + uid + '">▶</span>';
+      html += '<span style="font-size:11px;flex-shrink:0">📁</span>';
+      html += '<span class="fname folder' + (isFolDel ? ' striked' : '') + '">' + esc(name) + '</span>';
+      if (isFolDel) {
+        html += '<span style="font-size:10px;color:var(--warn);margin-right:4px">⬆️ shift</span>';
+        html += '<button class="delbtn folder-rst" data-act="rst-folder" data-prefix="' + esc(fullPrefix) + '">↩️ Restore</button>';
+      } else {
+        html += '<button class="delbtn folder-del" data-act="del-folder" data-prefix="' + esc(fullPrefix) + '">📁 Remove Folder</button>';
+      }
+      html += '</div>';
+      html += '<div class="fchildren" id="' + uid + '" style="display:none">';
+      html += renderNodeHTML(node.__kids, fullPrefix, delFilesMap, delFoldersMap);
+      html += '</div></div>';
+    }
+  });
+  return html;
+}
+
+function attachTreeEvents(wrapId, renderFn) {
+  var wrap = document.getElementById(wrapId);
+  wrap.querySelectorAll('.ftog').forEach(function(el) {
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var uid = this.dataset.uid;
+      var ch = document.getElementById(uid);
+      if (!ch) return;
+      var open = ch.style.display === 'none';
+      ch.style.display = open ? 'block' : 'none';
+      this.textContent = open ? '▼' : '▶';
+    });
+  });
+  wrap.querySelectorAll('[data-act]').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      renderFn(this.dataset.act, this.dataset.path || this.dataset.prefix);
+    });
+  });
+}
+
+function getActiveFiles(fileList, dFiles, dFolders) {
+  var result = [];
+  fileList.forEach(function(f) {
+    if (dFiles[f.path]) return;
+    var newPath = f.path;
+    Object.keys(dFolders).forEach(function(prefix) {
+      if (f.path.indexOf(prefix) === 0) newPath = f.path.substring(prefix.length);
+    });
+    result.push({path: newPath, blob: f.blob});
+  });
+  return result;
+}
+
+// ═══════════════════════════════════════════════════════
+//  TAB 2: MANAGE FILES (ORIGINAL)
+// ═══════════════════════════════════════════════════════
+function renderTree() {
+  var wrap = document.getElementById('treeWrap');
+  if (!extracted || !files.length) { wrap.innerHTML = '<div class="empty">Pehle ZIP extract karo</div>'; return; }
+  _uid = 0;
+  var tree = buildTree(files);
+  wrap.innerHTML = renderNodeHTML(tree, '', delFiles, delFolders);
+  attachTreeEvents('treeWrap', function(act, path) {
+    if (act === 'del-file') delFiles[path] = true;
+    else if (act === 'rst-file') delete delFiles[path];
+    else if (act === 'del-folder') delFolders[path] = true;
+    else if (act === 'rst-folder') delete delFolders[path];
+    renderTree(); updatePushBtn();
+  });
+  refreshInfo();
+}
+window.renderTree = renderTree;
+
+function refreshInfo() {
+  var active = getActiveFiles(files, delFiles, delFolders).length;
+  document.getElementById('fmInfo').textContent = active + ' / ' + files.length + ' files push honge';
+  var df = Object.keys(delFiles).length, dfol = Object.keys(delFolders).length;
+  var banner = document.getElementById('banner'), rstBtn = document.getElementById('rstAllBtn');
+  if (df > 0 || dfol > 0) {
+    banner.classList.add('show');
+    var msg = '';
+    if (df > 0) msg += df + ' files deleted';
+    if (dfol > 0) msg += (msg ? ' | ' : '') + dfol + ' folders removed (files shift hongi ⬆️)';
+    document.getElementById('bannerTxt').textContent = msg;
+    rstBtn.style.display = 'inline-flex';
+  } else {
+    banner.classList.remove('show');
+    rstBtn.style.display = 'none';
+  }
+}
+function restoreAll() { delFiles = {}; delFolders = {}; renderTree(); updatePushBtn(); }
+window.restoreAll = restoreAll;
+function expandAll() {
+  document.querySelectorAll('#treeWrap .fchildren').forEach(function(el) { el.style.display = 'block'; });
+  document.querySelectorAll('#treeWrap .ftog').forEach(function(el) { el.textContent = '▼'; });
+}
+function collapseAll() {
+  document.querySelectorAll('#treeWrap .fchildren').forEach(function(el) { el.style.display = 'none'; });
+  document.querySelectorAll('#treeWrap .ftog').forEach(function(el) { el.textContent = '▶'; });
+}
+window.expandAll = expandAll; window.collapseAll = collapseAll;
+
+// ═══════════════════════════════════════════════════════
+//  TAB 3: PUSH (ORIGINAL)
+// ═══════════════════════════════════════════════════════
+function updatePushBtn() {
+  var token = document.getElementById('ghToken').value.trim();
+  var active = getActiveFiles(files, delFiles, delFolders);
+  document.getElementById('pushBtn').disabled = !(token && Object.keys(selRepos).length && extracted && active.length);
+  updatePushSum();
+}
+function updatePushSum() {
+  var active = getActiveFiles(files, delFiles, delFolders);
+  var df = Object.keys(delFiles).length, dfol = Object.keys(delFolders).length, sr = Object.keys(selRepos).length;
+  var s = '<span style="color:var(--accent3)">✅ ' + active.length + ' files push honge</span>';
+  if (df) s += ' <span style="color:var(--danger);margin-left:12px">🗑️ ' + df + ' files skip</span>';
+  if (dfol) s += ' <span style="color:var(--warn);margin-left:12px">📁 ' + dfol + ' folders stripped</span>';
+  if (sr) s += ' <span style="color:var(--accent);margin-left:12px">📂 ' + sr + ' repos</span>';
+  document.getElementById('pushSum').innerHTML = s;
+}
+
+function loadRepos() {
+  var token = document.getElementById('ghToken').value.trim();
+  if (!token) { toast('❌ Token enter karo', 'err'); return; }
+  toast('📡 Repos load ho rahe hain...', 'inf');
+  var all = [], page = 1;
+  function nextPage() {
+    fetch('https://api.github.com/user/repos?per_page=100&page=' + page, {
+      headers: {Authorization: 'Bearer ' + token}
+    }).then(function(r) {
+      if (!r.ok) throw new Error('Token invalid');
+      return r.json();
+    }).then(function(d) {
+      if (!d.length) {
+        repos = all.map(function(r) { return {name: r.name, full: r.full_name, priv: r.private}; });
+        renderRepos(); document.getElementById('repoCard').style.display = 'block';
+        toast('✅ ' + repos.length + ' repos loaded', 'ok'); updatePushBtn();
+      } else { all = all.concat(d); page++; nextPage(); }
+    }).catch(function(e) { toast('❌ ' + e.message, 'err'); });
+  }
+  nextPage();
+}
+window.loadRepos = loadRepos;
+
+function renderRepos() {
+  var q = (document.getElementById('repoSearch').value || '').toLowerCase();
+  var list = q ? repos.filter(function(r) { return r.name.toLowerCase().indexOf(q) >= 0; }) : repos;
+  var div = document.getElementById('repoList');
+  if (!list.length) { div.innerHTML = '<div class="empty">No repos found</div>'; return; }
+  div.innerHTML = list.map(function(r) {
+    var chk = selRepos[r.full] ? 'checked' : '';
+    return '<div class="ritem" onclick="togRepo('' + esc(r.full) + '')">' +
+      '<input type="checkbox" ' + chk + ' onclick="event.stopPropagation();togRepo('' + esc(r.full) + '')">' +
+      '<span class="rname">📁 ' + esc(r.name) + '<br><small style="color:var(--muted);font-size:10px">' + esc(r.full) + '</small></span>' +
+      '<span class="rbadge ' + (r.priv ? 'priv' : 'pub') + '">' + (r.priv ? '🔒 private' : '🌍 public') + '</span>' +
+      '</div>';
+  }).join('');
+  document.getElementById('selCount').textContent = Object.keys(selRepos).length + ' selected';
+}
+window.togRepo = function(fn) {
+  if (selRepos[fn]) delete selRepos[fn]; else selRepos[fn] = true;
+  renderRepos(); updatePushBtn();
+};
+function selAll() { repos.forEach(function(r) { selRepos[r.full] = true; }); renderRepos(); updatePushBtn(); }
+function selNone() { selRepos = {}; renderRepos(); updatePushBtn(); }
+window.selAll = selAll; window.selNone = selNone;
+document.getElementById('repoSearch').addEventListener('input', renderRepos);
+document.getElementById('ghToken').addEventListener('input', updatePushBtn);
+
+function b64(blob) {
+  return new Promise(function(res, rej) {
+    var r = new FileReader(); r.readAsDataURL(blob);
+    r.onload = function() { res(r.result.split(',')[1]); }; r.onerror = rej;
+  });
+}
+
+function doPush() {
+  var token = document.getElementById('ghToken').value.trim();
+  var branch = document.getElementById('branchName').value.trim() || 'main';
+  var msg = document.getElementById('commitMsg').value.trim() || 'Add files';
+  var active = getActiveFiles(files, delFiles, delFolders);
+  var rlist = Object.keys(selRepos);
+  if (!token || !active.length || !rlist.length) return;
+  var btn = document.getElementById('pushBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Pushing...';
+  document.getElementById('pushProg').style.display = 'block';
+  var total = rlist.length * active.length; var done = 0;
+  var pushRepo = function(ri) {
+    if (ri >= rlist.length) {
+      toast('✅ Push complete!', 'ok', 5000);
+      btn.disabled = false; btn.innerHTML = '📤 Push to Selected Repos';
+      updatePushBtn(); return;
+    }
+    var rn = rlist[ri]; var parts = rn.split('/'); var owner = parts[0]; var repo = parts[1];
+    var ok = 0; var fail = 0;
+    var pushFile = function(fi) {
+      if (fi >= active.length) {
+        toast(rn + ': ' + ok + ' pushed' + (fail ? ', ' + fail + ' failed' : ''), fail ? 'inf' : 'ok');
+        setTimeout(function() { pushRepo(ri + 1); }, 200);
+        return;
+      }
+      var f = active[fi];
+      b64(f.blob).then(function(data) {
+        var url = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/' + f.path.split('/').map(encodeURIComponent).join('/');
+        return fetch(url, {headers: {Authorization: 'Bearer ' + token}})
+          .then(function(r) { return r.ok ? r.json().then(function(j) { return j.sha; }) : null; })
+          .then(function(sha) {
+            var body = {message: msg, content: data, branch: branch};
+            if (sha) body.sha = sha;
+            return fetch(url, {method:'PUT', headers:{Authorization:'Bearer ' + token, 'Content-Type':'application/json'}, body: JSON.stringify(body)});
+          }).then(function(r) { if (r.ok) ok++; else fail++; });
+      }).catch(function() { fail++; }).finally(function() {
+        done++;
+        var pct = Math.round(done / total * 100);
+        document.getElementById('pushFill').style.width = pct + '%';
+        document.getElementById('pushLbl').textContent = rn + ' — ' + (fi+1) + '/' + active.length + ' (' + pct + '%)';
+        pushFile(fi + 1);
+      });
+    };
+    pushFile(0);
+  };
+  pushRepo(0);
+}
+window.doPush = doPush;
+
+// ═══════════════════════════════════════════════════════
+//  TAB 4: CLEANUP (ORIGINAL)
+// ═══════════════════════════════════════════════════════
+var clRepos = [];
+var clSelRepo = '';
+
+function syncToken() {
+  var t = document.getElementById('ghToken').value;
+  document.getElementById('clToken').value = t;
+  toast('✅ Token synced', 'ok');
+}
+window.syncToken = syncToken;
+
+function loadCleanupRepos() {
+  var token = document.getElementById('clToken').value.trim();
+  if (!token) { toast('❌ Token enter karo', 'err'); return; }
+  if (repos.length > 0) {
+    clRepos = repos;
+    renderClRepos();
+    document.getElementById('clRepoCard').style.display = 'block';
+    toast('✅ ' + clRepos.length + ' repos loaded', 'ok');
+    return;
+  }
+  toast('📡 Repos load ho rahe hain...', 'inf');
+  var all = [], page = 1;
+  function nextPage() {
+    fetch('https://api.github.com/user/repos?per_page=100&page=' + page, {
+      headers: {Authorization: 'Bearer ' + token}
+    }).then(function(r) {
+      if (!r.ok) throw new Error('Token invalid');
+      return r.json();
+    }).then(function(d) {
+      if (!d.length) {
+        clRepos = all.map(function(r) { return {name: r.name, full: r.full_name, priv: r.private}; });
+        renderClRepos();
+        document.getElementById('clRepoCard').style.display = 'block';
+        toast('✅ ' + clRepos.length + ' repos loaded', 'ok');
+      } else { all = all.concat(d); page++; nextPage(); }
+    }).catch(function(e) { toast('❌ ' + e.message, 'err'); });
+  }
+  nextPage();
+}
+window.loadCleanupRepos = loadCleanupRepos;
+
+function renderClRepos() {
+  var q = (document.getElementById('clRepoSearch').value || '').toLowerCase();
+  var list = q ? clRepos.filter(function(r) { return r.name.toLowerCase().indexOf(q) >= 0; }) : clRepos;
+  var div = document.getElementById('clRepoList');
+  if (!list.length) { div.innerHTML = '<div class="empty">No repos found</div>'; return; }
+  div.innerHTML = list.map(function(r) {
+    var isSel = clSelRepo === r.full;
+    return '<div class="ritem" onclick="selectClRepo('' + esc(r.full) + '','' + esc(r.name) + '')" style="' + (isSel ? 'background:rgba(248,113,113,0.1);border-left:3px solid var(--danger)' : '') + '">' +
+      '<span style="font-size:18px">' + (isSel ? '🔴' : '⚪') + '</span>' +
+      '<span class="rname">📁 ' + esc(r.name) + '<br><small style="color:var(--muted);font-size:10px">' + esc(r.full) + '</small></span>' +
+      '<span class="rbadge ' + (r.priv ? 'priv' : 'pub') + '">' + (r.priv ? '🔒' : '🌍') + '</span>' +
+      '</div>';
+  }).join('');
+}
+window.selectClRepo = function(full, name) {
+  clSelRepo = full;
+  document.getElementById('clSelName').textContent = '✅ Selected: ' + full;
+  document.getElementById('clBranchCard').style.display = 'block';
+  document.getElementById('remoteCard').style.display = 'none';
+  renderClRepos();
+};
+document.getElementById('clRepoSearch').addEventListener('input', renderClRepos);
+
+function loadRemote() {
+  var token = document.getElementById('clToken').value.trim();
+  var branch = document.getElementById('clBranch').value.trim() || 'main';
+  if (!token) { toast('❌ Token chahiye', 'err'); return; }
+  if (!clSelRepo) { toast('❌ Pehle repo select karo', 'err'); return; }
+  var parts = clSelRepo.split('/');
+  var owner = parts[0]; var repo = parts[1];
+  toast('📡 Files load ho rahi hain...', 'inf');
+  remoteItems = []; remSel = {};
+  function loadDir(path) {
+    var url = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/' + path + '?ref=' + branch;
+    return fetch(url, {headers: {Authorization: 'Bearer ' + token}})
+      .then(function(r) {
+        if (!r.ok) throw new Error('Branch "' + branch + '" nahi mila ya repo access nahi');
+        return r.json();
+      })
+      .then(function(items) {
+        var subs = [];
+        items.forEach(function(item) {
+          if (item.type === 'file') {
+            remoteItems.push({path: item.path, sha: item.sha, type: 'blob'});
+          } else if (item.type === 'dir') {
+            subs.push(loadDir(item.path));
+          }
+        });
+        return Promise.all(subs);
+      });
+  }
+  loadDir('').then(function() {
+    renderRemote();
+    document.getElementById('remoteCard').style.display = 'block';
+    toast('✅ ' + remoteItems.length + ' files loaded', 'ok');
+  }).catch(function(e) { toast('❌ ' + e.message, 'err'); });
+}
+window.loadRemote = loadRemote;
+
+function renderRemote() {
+  var wrap = document.getElementById('remoteTree');
+  var blobs = remoteItems.filter(function(x) { return x.type === 'blob'; });
+  if (!blobs.length) { wrap.innerHTML = '<div class="empty">Koi file nahi</div>'; return; }
+  wrap.innerHTML = blobs.map(function(item) {
+    var chk = remSel[item.path] ? 'checked' : '';
+    return '<div class="rrow' + (remSel[item.path] ? ' marked' : '') + '">' +
+      '<input type="checkbox" ' + chk + ' onchange="togRem('' + esc(item.path) + '','' + esc(item.sha) + '')">' +
+      '<span style="font-size:11px">📄</span>' +
+      '<span style="flex:1;font-size:12px;' + (remSel[item.path] ? 'text-decoration:line-through;color:var(--danger)' : '') + '">' + esc(item.path) + '</span>' +
+      '</div>';
+  }).join('');
+  var cnt = Object.keys(remSel).length;
+  document.getElementById('remInfo').textContent = cnt + ' selected';
+  document.getElementById('delBtn').disabled = !cnt;
+}
+window.togRem = function(path, sha) {
+  if (remSel[path]) delete remSel[path]; else remSel[path] = sha;
+  renderRemote();
+};
+function checkAll(state) {
+  remSel = {};
+  if (state) remoteItems.filter(function(x) { return x.type==='blob'; }).forEach(function(x) { remSel[x.path] = x.sha; });
+  renderRemote();
+}
+window.checkAll = checkAll;
+
+function doDelete() {
+  var token = document.getElementById('clToken').value.trim();
+  var rn = clSelRepo;
+  var branch = document.getElementById('clBranch').value.trim() || 'main';
+  var msg = document.getElementById('delMsg').value.trim() || 'Delete files';
+  var toDelete = Object.keys(remSel);
+  if (!toDelete.length) return;
+  if (!confirm(toDelete.length + ' files permanently delete honge "' + rn + '" se.
+Confirm?')) return;
+  var parts = rn.split('/'); var owner = parts[0]; var repo = parts[1];
+  var btn = document.getElementById('delBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Deleting...';
+  document.getElementById('delProg').style.display = 'block';
+  var done = 0; var ok = 0; var fail = 0;
+  var delNext = function(i) {
+    if (i >= toDelete.length) {
+      toast('✅ ' + ok + ' deleted' + (fail ? ', ' + fail + ' failed' : ''), fail ? 'inf' : 'ok', 5000);
+      btn.disabled = false; btn.innerHTML = '🗑️ Delete Selected';
+      loadRemote(); return;
+    }
+    var path = toDelete[i]; var sha = remSel[path];
+    var url = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
+    fetch(url, {headers:{Authorization:'Bearer '+token}})
+      .then(function(r) { return r.ok ? r.json().then(function(j){return j.sha;}) : sha; })
+      .catch(function(){return sha;})
+      .then(function(freshSha) {
+        return fetch(url, {method:'DELETE', headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}, body: JSON.stringify({message:msg,sha:freshSha,branch:branch})});
+      }).then(function(r) { if(r.ok) ok++; else fail++; })
+      .catch(function() { fail++; })
+      .finally(function() {
+        done++;
+        document.getElementById('delFill').style.width = Math.round(done/toDelete.length*100) + '%';
+        document.getElementById('delLbl').textContent = done + '/' + toDelete.length + ' deleted';
+        setTimeout(function(){delNext(i+1);}, 80);
+      });
+  };
+  delNext(0);
+}
+window.doDelete = doDelete;
+
+// ═══════════════════════════════════════════════════════
+//  TAB 5: BACKEND DEPLOY
+// ═══════════════════════════════════════════════════════
+
+// Backend ZIP Upload
+var beUpArea = document.getElementById('beUpArea');
+var beFileInp = document.getElementById('beFileInp');
+beUpArea.addEventListener('click', function() { beFileInp.click(); });
+beUpArea.addEventListener('dragover', function(e) { e.preventDefault(); beUpArea.classList.add('drag'); });
+beUpArea.addEventListener('dragleave', function() { beUpArea.classList.remove('drag'); });
+beUpArea.addEventListener('drop', function(e) {
+  e.preventDefault(); beUpArea.classList.remove('drag');
+  var f = e.dataTransfer.files[0];
+  if (f && f.name.endsWith('.zip')) setBeZip(f); else toast('❌ .zip file chahiye', 'err');
+});
+beFileInp.addEventListener('change', function(e) {
+  var f = e.target.files[0];
+  if (f) setBeZip(f);
+  beFileInp.value = '';
+});
+
+function setBeZip(f) {
+  window._beZip = f;
+  document.getElementById('beZipName').textContent = f.name;
+  document.getElementById('beFileCount').textContent = '...';
+  document.getElementById('beSbar').style.display = 'flex';
+  beFiles = []; beDelFiles = {}; beDelFolders = {}; beExtracted = false;
+}
+
+document.getElementById('beExtBtn').addEventListener('click', function() {
+  if (!window._beZip) { toast('❌ ZIP select karo', 'err'); return; }
+  var btn = this;
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Extracting...';
+  var zip = new JSZip();
+  zip.loadAsync(window._beZip).then(function(z) {
+    var list = []; var ps = [];
+    Object.keys(z.files).forEach(function(rp) {
+      var entry = z.files[rp];
+      if (!entry.dir) {
+        ps.push(entry.async('blob').then(function(b) { list.push({path: rp, blob: b}); }));
+      }
+    });
+    return Promise.all(ps).then(function() { return list; });
+  }).then(function(list) {
+    beFiles = list; beExtracted = true; beDelFiles = {}; beDelFolders = {};
+    document.getElementById('beFileCount').textContent = list.length;
+    document.getElementById('beManageCard').style.display = 'block';
+    document.getElementById('bePushCard').style.display = 'block';
+    document.getElementById('beStep1').style.borderColor = 'var(--accent3)';
+    document.getElementById('beS1n').classList.add('done');
+    document.getElementById('beS1t').classList.add('done');
+    document.getElementById('beS1b').textContent = 'Done';
+    document.getElementById('beS1b').className = 'status-badge status-done';
+    toast('✅ ' + list.length + ' backend files extracted!', 'ok');
+    renderBeTree();
+  }).catch(function(e) { toast('❌ ' + e.message, 'err'); })
+  .finally(function() { btn.disabled = false; btn.innerHTML = '📂 Extract'; });
+});
+
+// Backend Tree
+function renderBeTree() {
+  var wrap = document.getElementById('beTreeWrap');
+  if (!beExtracted || !beFiles.length) { wrap.innerHTML = '<div class="empty">Pehle ZIP extract karo</div>'; return; }
+  _uid = 0;
+  var tree = buildTree(beFiles);
+  wrap.innerHTML = renderNodeHTML(tree, '', beDelFiles, beDelFolders);
+  attachTreeEvents('beTreeWrap', function(act, path) {
+    if (act === 'del-file') beDelFiles[path] = true;
+    else if (act === 'rst-file') delete beDelFiles[path];
+    else if (act === 'del-folder') beDelFolders[path] = true;
+    else if (act === 'rst-folder') delete beDelFolders[path];
+    renderBeTree();
+  });
+  var active = getActiveFiles(beFiles, beDelFiles, beDelFolders).length;
+  document.getElementById('beFmInfo').textContent = active + ' / ' + beFiles.length + ' files';
+}
+window.renderBeTree = renderBeTree;
+
+function beExpandAll() {
+  document.querySelectorAll('#beTreeWrap .fchildren').forEach(function(el) { el.style.display = 'block'; });
+  document.querySelectorAll('#beTreeWrap .ftog').forEach(function(el) { el.textContent = '▼'; });
+}
+function beCollapseAll() {
+  document.querySelectorAll('#beTreeWrap .fchildren').forEach(function(el) { el.style.display = 'none'; });
+  document.querySelectorAll('#beTreeWrap .ftog').forEach(function(el) { el.textContent = '▶'; });
+}
+window.beExpandAll = beExpandAll; window.beCollapseAll = beCollapseAll;
+
+function beGoPush() {
+  document.getElementById('bePushCard').scrollIntoView({behavior:'smooth'});
+  toast('✅ Step 2: GitHub push karo', 'ok');
+}
+window.beGoPush = beGoPush;
+
+// Backend GitHub Push
+function syncBeToken() {
+  var t = document.getElementById('ghToken').value;
+  document.getElementById('beToken').value = t;
+  toast('✅ Token synced', 'ok');
+}
+window.syncBeToken = syncBeToken;
+
+function beLoadRepos() {
+  var token = document.getElementById('beToken').value.trim();
+  if (!token) { toast('❌ Token enter karo', 'err'); return; }
+  if (repos.length > 0) {
+    beRepos = repos; beReposLoaded = true;
+    beRenderRepos();
+    document.getElementById('beRepoCard').style.display = 'block';
+    toast('✅ ' + beRepos.length + ' repos loaded', 'ok');
+    beUpdatePushBtn();
+    return;
+  }
+  toast('📡 Repos load ho rahe hain...', 'inf');
+  var all = [], page = 1;
+  function nextPage() {
+    fetch('https://api.github.com/user/repos?per_page=100&page=' + page, {
+      headers: {Authorization: 'Bearer ' + token}
+    }).then(function(r) {
+      if (!r.ok) throw new Error('Token invalid');
+      return r.json();
+    }).then(function(d) {
+      if (!d.length) {
+        beRepos = all.map(function(r) { return {name: r.name, full: r.full_name, priv: r.private}; });
+        beReposLoaded = true;
+        beRenderRepos();
+        document.getElementById('beRepoCard').style.display = 'block';
+        toast('✅ ' + beRepos.length + ' repos loaded', 'ok');
+        beUpdatePushBtn();
+      } else { all = all.concat(d); page++; nextPage(); }
+    }).catch(function(e) { toast('❌ ' + e.message, 'err'); });
+  }
+  nextPage();
+}
+window.beLoadRepos = beLoadRepos;
+
+function beRenderRepos() {
+  var q = (document.getElementById('beRepoSearch').value || '').toLowerCase();
+  var list = q ? beRepos.filter(function(r) { return r.name.toLowerCase().indexOf(q) >= 0; }) : beRepos;
+  var div = document.getElementById('beRepoList');
+  if (!list.length) { div.innerHTML = '<div class="empty">No repos found</div>'; return; }
+  div.innerHTML = list.map(function(r) {
+    var isSel = beSelRepo === r.full;
+    return '<div class="ritem" onclick="beSelectRepo('' + esc(r.full) + '')" style="' + (isSel ? 'background:rgba(56,189,248,0.1);border-left:3px solid var(--accent)' : '') + '">' +
+      '<span style="font-size:18px">' + (isSel ? '🔵' : '⚪') + '</span>' +
+      '<span class="rname">📁 ' + esc(r.name) + '<br><small style="color:var(--muted);font-size:10px">' + esc(r.full) + '</small></span>' +
+      '<span class="rbadge ' + (r.priv ? 'priv' : 'pub') + '">' + (r.priv ? '🔒' : '🌍') + '</span>' +
+      '</div>';
+  }).join('');
+  document.getElementById('beSelCount').textContent = beSelRepo ? '✅ Selected: ' + beSelRepo : 'Koi repo select nahi';
+}
+window.beSelectRepo = function(fn) {
+  beSelRepo = fn;
+  beRenderRepos();
+  beUpdatePushBtn();
+};
+
+function beUpdatePushBtn() {
+  var token = document.getElementById('beToken').value.trim();
+  var active = getActiveFiles(beFiles, beDelFiles, beDelFolders);
+  document.getElementById('bePushBtn').disabled = !(token && beSelRepo && beExtracted && active.length);
+}
+
+function beDoPush() {
+  var token = document.getElementById('beToken').value.trim();
+  var branch = document.getElementById('beBranch').value.trim() || 'main';
+  var msg = document.getElementById('beCommit').value.trim() || 'Backend deploy';
+  var active = getActiveFiles(beFiles, beDelFiles, beDelFolders);
+  if (!token || !active.length || !beSelRepo) return;
+
+  var btn = document.getElementById('bePushBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Pushing...';
+  document.getElementById('bePushProg').style.display = 'block';
+
+  var parts = beSelRepo.split('/'); var owner = parts[0]; var repo = parts[1];
+  var ok = 0; var fail = 0; var done = 0;
+
+  var pushFile = function(fi) {
+    if (fi >= active.length) {
+      toast(beSelRepo + ': ' + ok + ' pushed' + (fail ? ', ' + fail + ' failed' : ''), fail ? 'inf' : 'ok');
+      btn.disabled = false; btn.innerHTML = '🚀 Push to GitHub';
+      document.getElementById('beStep2').style.borderColor = 'var(--accent3)';
+      document.getElementById('beS2n').classList.add('done');
+      document.getElementById('beS2t').classList.add('done');
+      document.getElementById('beS2b').textContent = 'Done';
+      document.getElementById('beS2b').className = 'status-badge status-done';
+      document.getElementById('beDeployCard').style.display = 'block';
+      toast('✅ Push complete! Ab deploy platform select karo', 'ok', 5000);
+      return;
+    }
+    var f = active[fi];
+    b64(f.blob).then(function(data) {
+      var url = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/' + f.path.split('/').map(encodeURIComponent).join('/');
+      return fetch(url, {headers: {Authorization: 'Bearer ' + token}})
+        .then(function(r) { return r.ok ? r.json().then(function(j) { return j.sha; }) : null; })
+        .then(function(sha) {
+          var body = {message: msg, content: data, branch: branch};
+          if (sha) body.sha = sha;
+          return fetch(url, {method:'PUT', headers:{Authorization:'Bearer ' + token, 'Content-Type':'application/json'}, body: JSON.stringify(body)});
+        }).then(function(r) { if (r.ok) ok++; else fail++; });
+    }).catch(function() { fail++; }).finally(function() {
+      done++;
+      var pct = Math.round(done / active.length * 100);
+      document.getElementById('bePushFill').style.width = pct + '%';
+      document.getElementById('bePushLbl').textContent = (fi+1) + '/' + active.length + ' (' + pct + '%)';
+      pushFile(fi + 1);
+    });
+  };
+  pushFile(0);
+}
+window.beDoPush = beDoPush;
+
+// Platform Selection
+function selectPlatform(plat) {
+  selectedPlatform = plat;
+  document.querySelectorAll('.deploy-card').forEach(function(c) { c.classList.remove('on'); });
+  document.getElementById('plat-' + plat).classList.add('on');
+  document.getElementById('platConfig').style.display = 'block';
+
+  ['render','railway','cyclic','koyeb'].forEach(function(p) {
+    document.getElementById(p + 'Config').style.display = (p === plat) ? 'block' : 'none';
+  });
+
+  var saved = localStorage.getItem('deployUrl_' + plat);
+  if (saved) {
+    document.getElementById(plat + 'Url').value = saved;
+    showDeployResult(saved);
+  }
+}
+window.selectPlatform = selectPlatform;
+
+function saveDeployUrl() {
+  var url = document.getElementById(selectedPlatform + 'Url').value.trim();
+  if (!url) { toast('❌ URL enter karo', 'err'); return; }
+  localStorage.setItem('deployUrl_' + selectedPlatform, url);
+  localStorage.setItem('deployUrl', url);
+  deployUrl = url;
+  showDeployResult(url);
+  document.getElementById('beStep3').style.borderColor = 'var(--accent3)';
+  document.getElementById('beS3n').classList.add('done');
+  document.getElementById('beS3t').classList.add('done');
+  document.getElementById('beS3b').textContent = 'Done';
+  document.getElementById('beS3b').className = 'status-badge status-done';
+  toast('✅ Deploy URL saved!', 'ok');
+}
+window.saveDeployUrl = saveDeployUrl;
+
+function showDeployResult(url) {
+  document.getElementById('deployResult').style.display = 'block';
+  document.getElementById('deployLink').textContent = url;
+  document.getElementById('deployLink').href = url;
+}
+
+function copyDeployUrl() {
+  navigator.clipboard.writeText(deployUrl).then(function() { toast('✅ URL copied!', 'ok'); });
+}
+function openDeployUrl() {
+  if (deployUrl) window.open(deployUrl, '_blank');
+}
+window.copyDeployUrl = copyDeployUrl; window.openDeployUrl = openDeployUrl;
+
+// ═══════════════════════════════════════════════════════
+//  TAB 6: FRONTEND BUILD
+// ═══════════════════════════════════════════════════════
+
+// Frontend ZIP Upload
+var feUpArea = document.getElementById('feUpArea');
+var feFileInp = document.getElementById('feFileInp');
+feUpArea.addEventListener('click', function() { feFileInp.click(); });
+feUpArea.addEventListener('dragover', function(e) { e.preventDefault(); feUpArea.classList.add('drag'); });
+feUpArea.addEventListener('dragleave', function() { feUpArea.classList.remove('drag'); });
+feUpArea.addEventListener('drop', function(e) {
+  e.preventDefault(); feUpArea.classList.remove('drag');
+  var f = e.dataTransfer.files[0];
+  if (f && f.name.endsWith('.zip')) setFeZip(f); else toast('❌ .zip file chahiye', 'err');
+});
+feFileInp.addEventListener('change', function(e) {
+  var f = e.target.files[0];
+  if (f) setFeZip(f);
+  feFileInp.value = '';
+});
+
+function setFeZip(f) {
+  window._feZip = f;
+  document.getElementById('feZipName').textContent = f.name;
+  document.getElementById('feFileCount').textContent = '...';
+  document.getElementById('feSbar').style.display = 'flex';
+  feFiles = []; feDelFiles = {}; feDelFolders = {}; feExtracted = false;
+}
+
+document.getElementById('feExtBtn').addEventListener('click', function() {
+  if (!window._feZip) { toast('❌ ZIP select karo', 'err'); return; }
+  var btn = this;
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Extracting...';
+  var zip = new JSZip();
+  zip.loadAsync(window._feZip).then(function(z) {
+    var list = []; var ps = [];
+    Object.keys(z.files).forEach(function(rp) {
+      var entry = z.files[rp];
+      if (!entry.dir) {
+        ps.push(entry.async('blob').then(function(b) { list.push({path: rp, blob: b}); }));
+      }
+    });
+    return Promise.all(ps).then(function() { return list; });
+  }).then(function(list) {
+    feFiles = list; feExtracted = true; feDelFiles = {}; feDelFolders = {};
+    document.getElementById('feFileCount').textContent = list.length;
+    document.getElementById('feManageCard').style.display = 'block';
+    document.getElementById('fePushCard').style.display = 'block';
+    document.getElementById('feStep1').style.borderColor = 'var(--accent3)';
+    document.getElementById('feS1n').classList.add('done');
+    document.getElementById('feS1t').classList.add('done');
+    document.getElementById('feS1b').textContent = 'Done';
+    document.getElementById('feS1b').className = 'status-badge status-done';
+    toast('✅ ' + list.length + ' frontend files extracted!', 'ok');
+    renderFeTree();
+  }).catch(function(e) { toast('❌ ' + e.message, 'err'); })
+  .finally(function() { btn.disabled = false; btn.innerHTML = '📂 Extract'; });
+});
+
+// Frontend Tree
+function renderFeTree() {
+  var wrap = document.getElementById('feTreeWrap');
+  if (!feExtracted || !feFiles.length) { wrap.innerHTML = '<div class="empty">Pehle ZIP extract karo</div>'; return; }
+  _uid = 0;
+  var tree = buildTree(feFiles);
+  wrap.innerHTML = renderNodeHTML(tree, '', feDelFiles, feDelFolders);
+  attachTreeEvents('feTreeWrap', function(act, path) {
+    if (act === 'del-file') feDelFiles[path] = true;
+    else if (act === 'rst-file') delete feDelFiles[path];
+    else if (act === 'del-folder') feDelFolders[path] = true;
+    else if (act === 'rst-folder') delete feDelFolders[path];
+    renderFeTree();
+  });
+  var active = getActiveFiles(feFiles, feDelFiles, feDelFolders).length;
+  document.getElementById('feFmInfo').textContent = active + ' / ' + feFiles.length + ' files';
+}
+window.renderFeTree = renderFeTree;
+
+function feExpandAll() {
+  document.querySelectorAll('#feTreeWrap .fchildren').forEach(function(el) { el.style.display = 'block'; });
+  document.querySelectorAll('#feTreeWrap .ftog').forEach(function(el) { el.textContent = '▼'; });
+}
+function feCollapseAll() {
+  document.querySelectorAll('#feTreeWrap .fchildren').forEach(function(el) { el.style.display = 'none'; });
+  document.querySelectorAll('#feTreeWrap .ftog').forEach(function(el) { el.textContent = '▶'; });
+}
+window.feExpandAll = feExpandAll; window.feCollapseAll = feCollapseAll;
+
+function feGoPush() {
+  document.getElementById('fePushCard').scrollIntoView({behavior:'smooth'});
+  toast('✅ Step 2: GitHub push karo', 'ok');
+}
+window.feGoPush = feGoPush;
+
+// Frontend GitHub Push
+function syncFeToken() {
+  var t = document.getElementById('ghToken').value;
+  document.getElementById('feToken').value = t;
+  toast('✅ Token synced', 'ok');
+}
+window.syncFeToken = syncFeToken;
+
+function feLoadRepos() {
+  var token = document.getElementById('feToken').value.trim();
+  if (!token) { toast('❌ Token enter karo', 'err'); return; }
+  if (repos.length > 0) {
+    feRepos = repos; feReposLoaded = true;
+    feRenderRepos();
+    document.getElementById('feRepoCard').style.display = 'block';
+    toast('✅ ' + feRepos.length + ' repos loaded', 'ok');
+    feUpdatePushBtn();
+    return;
+  }
+  toast('📡 Repos load ho rahe hain...', 'inf');
+  var all = [], page = 1;
+  function nextPage() {
+    fetch('https://api.github.com/user/repos?per_page=100&page=' + page, {
+      headers: {Authorization: 'Bearer ' + token}
+    }).then(function(r) {
+      if (!r.ok) throw new Error('Token invalid');
+      return r.json();
+    }).then(function(d) {
+      if (!d.length) {
+        feRepos = all.map(function(r) { return {name: r.name, full: r.full_name, priv: r.private}; });
+        feReposLoaded = true;
+        feRenderRepos();
+        document.getElementById('feRepoCard').style.display = 'block';
+        toast('✅ ' + feRepos.length + ' repos loaded', 'ok');
+        feUpdatePushBtn();
+      } else { all = all.concat(d); page++; nextPage(); }
+    }).catch(function(e) { toast('❌ ' + e.message, 'err'); });
+  }
+  nextPage();
+}
+window.feLoadRepos = feLoadRepos;
+
+function feRenderRepos() {
+  var q = (document.getElementById('feRepoSearch').value || '').toLowerCase();
+  var list = q ? feRepos.filter(function(r) { return r.name.toLowerCase().indexOf(q) >= 0; }) : feRepos;
+  var div = document.getElementById('feRepoList');
+  if (!list.length) { div.innerHTML = '<div class="empty">No repos found</div>'; return; }
+  div.innerHTML = list.map(function(r) {
+    var isSel = feSelRepo === r.full;
+    return '<div class="ritem" onclick="feSelectRepo('' + esc(r.full) + '')" style="' + (isSel ? 'background:rgba(244,114,182,0.1);border-left:3px solid var(--pink)' : '') + '">' +
+      '<span style="font-size:18px">' + (isSel ? '🔴' : '⚪') + '</span>' +
+      '<span class="rname">📁 ' + esc(r.name) + '<br><small style="color:var(--muted);font-size:10px">' + esc(r.full) + '</small></span>' +
+      '<span class="rbadge ' + (r.priv ? 'priv' : 'pub') + '">' + (r.priv ? '🔒' : '🌍') + '</span>' +
+      '</div>';
+  }).join('');
+  document.getElementById('feSelCount').textContent = feSelRepo ? '✅ Selected: ' + feSelRepo : 'Koi repo select nahi';
+}
+window.feSelectRepo = function(fn) {
+  feSelRepo = fn;
+  feRenderRepos();
+  feUpdatePushBtn();
+};
+
+function feUpdatePushBtn() {
+  var token = document.getElementById('feToken').value.trim();
+  var active = getActiveFiles(feFiles, feDelFiles, feDelFolders);
+  document.getElementById('fePushBtn').disabled = !(token && feSelRepo && feExtracted && active.length);
+}
+
+function feDoPush() {
+  var token = document.getElementById('feToken').value.trim();
+  var branch = document.getElementById('feBranch').value.trim() || 'main';
+  var msg = document.getElementById('feCommit').value.trim() || 'Frontend build';
+  var active = getActiveFiles(feFiles, feDelFiles, feDelFolders);
+  if (!token || !active.length || !feSelRepo) return;
+
+  var btn = document.getElementById('fePushBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Pushing...';
+  document.getElementById('fePushProg').style.display = 'block';
+
+  var parts = feSelRepo.split('/'); var owner = parts[0]; var repo = parts[1];
+  var ok = 0; var fail = 0; var done = 0;
+
+  var pushFile = function(fi) {
+    if (fi >= active.length) {
+      toast(feSelRepo + ': ' + ok + ' pushed' + (fail ? ', ' + fail + ' failed' : ''), fail ? 'inf' : 'ok');
+      btn.disabled = false; btn.innerHTML = '🚀 Push to GitHub';
+      document.getElementById('feStep2').style.borderColor = 'var(--accent3)';
+      document.getElementById('feS2n').classList.add('done');
+      document.getElementById('feS2t').classList.add('done');
+      document.getElementById('feS2b').textContent = 'Done';
+      document.getElementById('feS2b').className = 'status-badge status-done';
+      document.getElementById('feBuildCard').style.display = 'block';
+      toast('✅ Push complete! Ab build platform select karo', 'ok', 5000);
+      return;
+    }
+    var f = active[fi];
+    b64(f.blob).then(function(data) {
+      var url = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/' + f.path.split('/').map(encodeURIComponent).join('/');
+      return fetch(url, {headers: {Authorization: 'Bearer ' + token}})
+        .then(function(r) { return r.ok ? r.json().then(function(j) { return j.sha; }) : null; })
+        .then(function(sha) {
+          var body = {message: msg, content: data, branch: branch};
+          if (sha) body.sha = sha;
+          return fetch(url, {method:'PUT', headers:{Authorization:'Bearer ' + token, 'Content-Type':'application/json'}, body: JSON.stringify(body)});
+        }).then(function(r) { if (r.ok) ok++; else fail++; });
+    }).catch(function() { fail++; }).finally(function() {
+      done++;
+      var pct = Math.round(done / active.length * 100);
+      document.getElementById('fePushFill').style.width = pct + '%';
+      document.getElementById('fePushLbl').textContent = (fi+1) + '/' + active.length + ' (' + pct + '%)';
+      pushFile(fi + 1);
+    });
+  };
+  pushFile(0);
+}
+window.feDoPush = feDoPush;
+
+// Build Platform Selection
+function selectBuildPlatform(plat) {
+  selectedBuildPlatform = plat;
+  document.querySelectorAll('.deploy-card').forEach(function(c) { c.classList.remove('on'); });
+  document.getElementById('bplat-' + plat).classList.add('on');
+  document.getElementById('buildConfig').style.display = 'block';
+
+  ['codemagic','appcircle','github-actions','expo'].forEach(function(p) {
+    document.getElementById(p + 'Config').style.display = (p === plat) ? 'block' : 'none';
+  });
+
+  var saved = localStorage.getItem('apkUrl_' + plat);
+  if (saved) {
+    var urlField = plat === 'github-actions' ? 'gaApkUrl' : plat === 'expo' ? 'expoBuildUrl' : plat === 'appcircle' ? 'acBuildUrl' : 'cmBuildUrl';
+    document.getElementById(urlField).value = saved;
+    showApkResult(saved);
+  }
+}
+window.selectBuildPlatform = selectBuildPlatform;
+
+function saveApkUrl() {
+  var urlField = selectedBuildPlatform === 'github-actions' ? 'gaApkUrl' : selectedBuildPlatform === 'expo' ? 'expoBuildUrl' : selectedBuildPlatform === 'appcircle' ? 'acBuildUrl' : 'cmBuildUrl';
+  var url = document.getElementById(urlField).value.trim();
+  if (!url) { toast('❌ URL enter karo', 'err'); return; }
+  localStorage.setItem('apkUrl_' + selectedBuildPlatform, url);
+  localStorage.setItem('apkUrl', url);
+  apkUrl = url;
+  showApkResult(url);
+  document.getElementById('feStep3').style.borderColor = 'var(--accent3)';
+  document.getElementById('feS3n').classList.add('done');
+  document.getElementById('feS3t').classList.add('done');
+  document.getElementById('feS3b').textContent = 'Done';
+  document.getElementById('feS3b').className = 'status-badge status-done';
+  toast('✅ APK link saved!', 'ok');
+}
+window.saveApkUrl = saveApkUrl;
+
+function showApkResult(url) {
+  document.getElementById('apkResult').style.display = 'block';
+  document.getElementById('apkLink').textContent = 'Download APK';
+  document.getElementById('apkLink').href = url;
+}
+
+function copyApkUrl() {
+  navigator.clipboard.writeText(apkUrl).then(function() { toast('✅ Link copied!', 'ok'); });
+}
+function openApkUrl() {
+  if (apkUrl) window.open(apkUrl, '_blank');
+}
+window.copyApkUrl = copyApkUrl; window.openApkUrl = openApkUrl;
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+if (deployUrl) {
+  document.getElementById('deployResult').style.display = 'block';
+  document.getElementById('deployLink').textContent = deployUrl;
+  document.getElementById('deployLink').href = deployUrl;
+}
+if (apkUrl) {
+  document.getElementById('apkResult').style.display = 'block';
+  document.getElementById('apkLink').href = apkUrl;
+}
+</script>
+</body>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  DOWNLOAD BUTTON SECTION  -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div style="position:fixed;bottom:80px;right:16px;z-index:998">
+  <button onclick="downloadProject()" class="btn btn-purple" style="box-shadow:0 4px 15px rgba(167,139,250,.4);padding:12px 20px;font-size:14px">
+    ⬇️ Download Project
+  </button>
+</div>
+
+<script>
+// Download function - creates a zip of current project state
+function downloadProject() {
+  toast('📦 ZIP prepare ho raha hai...', 'inf');
+
+  var zip = new JSZip();
+  var activeFiles = [];
+  var folder = '';
+
+  // Determine which tab is active and get files accordingly
+  if (document.getElementById('tc-extract').classList.contains('on') || document.getElementById('tc-manage').classList.contains('on') || document.getElementById('tc-push').classList.contains('on')) {
+    activeFiles = getActiveFiles(files, delFiles, delFolders);
+    folder = 'project';
+  } else if (document.getElementById('tc-backend').classList.contains('on')) {
+    activeFiles = getActiveFiles(beFiles, beDelFiles, beDelFolders);
+    folder = 'backend';
+  } else if (document.getElementById('tc-frontend').classList.contains('on')) {
+    activeFiles = getActiveFiles(feFiles, feDelFiles, feDelFolders);
+    folder = 'frontend';
+  }
+
+  if (!activeFiles.length) {
+    toast('❌ Pehle ZIP extract karo', 'err');
+    return;
+  }
+
+  // Add files to zip
+  activeFiles.forEach(function(f) {
+    zip.file(f.path, f.blob);
+  });
+
+  // Generate and download
+  zip.generateAsync({type:'blob'}).then(function(blob) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = folder + '-download-' + new Date().getTime() + '.zip';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('✅ ZIP download ho gaya!', 'ok');
+  }).catch(function(e) {
+    toast('❌ Download failed: ' + e.message, 'err');
+  });
+}
+window.downloadProject = downloadProject;
+</script>
+
+</body>
+</html>
